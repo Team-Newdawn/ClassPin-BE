@@ -10,7 +10,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.slf4j.event.Level;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -103,12 +102,10 @@ public class SupabaseGateway {
     recordMetric(method, path, outcome, durationMs);
     log.atError()
         .addKeyValue("event.name", "dependency.http.failed")
-        .addKeyValue("request.id", requestId())
         .addKeyValue("dependency.name", "supabase")
         .addKeyValue("http.request.method", method)
         .addKeyValue("http.route", metricEndpoint(path))
         .addKeyValue("event.duration_ms", durationMs)
-        .addKeyValue("error.type", error.getClass().getSimpleName())
         .setCause(error)
         .log("Supabase request failed");
   }
@@ -133,10 +130,6 @@ public class SupabaseGateway {
 
   private long elapsedMs(long started) {
     return (System.nanoTime() - started) / 1_000_000;
-  }
-
-  private String requestId() {
-    return Objects.requireNonNullElse(MDC.get("request.id"), "-");
   }
 
   public JsonNode get(Caller c, String table, Map<String, String> query) {
