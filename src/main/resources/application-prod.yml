@@ -12,15 +12,5 @@ logging:
     org.springframework.web: WARN
     org.springframework.security: WARN
     org.apache.tomcat: WARN
-  structured:
-    format:
-      console: ecs
-    ecs:
-      service:
-        name: ohpin-be
-        environment: production
-    json:
-      stacktrace:
-        root: first
-        max-length: 8192
-        max-throwable-depth: 32
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSSXXX,Asia/Seoul} %-5level %logger{24} - %msg %kvp%replace(%X{request.id}){'^(.+)$',' request.id=$1'}%n%rootException{32}"
