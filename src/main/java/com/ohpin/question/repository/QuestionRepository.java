@@ -10,7 +10,13 @@ public interface QuestionRepository {
   JsonNode list(Caller c, UUID lectureId);
 
   void submit(
-      Caller c, UUID id, UUID lectureId, UUID slideId, Point point, QuestionContent content);
+      Caller c,
+      UUID id,
+      UUID lectureId,
+      UUID slideId,
+      Point point,
+      QuestionContent content,
+      String authorName);
 
   void edit(Caller c, UUID id, QuestionContent content);
 

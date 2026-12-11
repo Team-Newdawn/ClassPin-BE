@@ -22,9 +22,22 @@ public class QuestionService {
   }
 
   public void submit(
-      Caller c, UUID id, UUID lectureId, UUID slideId, Point point, QuestionContent content) {
+      Caller c,
+      UUID id,
+      UUID lectureId,
+      UUID slideId,
+      Point point,
+      QuestionContent content,
+      String authorName) {
     Rules.check(id != null && slideId != null, "Question and slide IDs are required");
-    repository.submit(c, id, lectureId, slideId, point, content);
+    repository.submit(
+        c,
+        id,
+        lectureId,
+        slideId,
+        point,
+        content,
+        Rules.optionalText(authorName, "Author name", 20));
   }
 
   public void edit(Caller c, UUID id, QuestionContent content) {

@@ -99,6 +99,15 @@ try:
     api('/api/participant/lectures/'+d['id']+'/questions','POST',question,at)
     public_questions=api('/api/participant/lectures/'+d['id']+'/questions',token=at)
     assert public_questions[0]['is_mine'] is True and 'author_id' not in public_questions[0]
+    # Optional nickname: trimmed, returned by every question list; missing means anonymous.
+    named_id=uid()
+    api('/api/participant/lectures/'+d['id']+'/questions','POST',dict(question,id=named_id,authorName='  민찬  '),at)
+    api('/api/participant/lectures/'+d['id']+'/questions','POST',dict(question,id=uid(),authorName='가'*21),at,400)
+    api('/api/participant/lectures/'+d['id']+'/questions','POST',dict(question,id=uid(),nickname='x'),at,400)
+    names={q['id']:q['author_name'] for q in api('/api/participant/lectures/'+d['id']+'/questions',token=at)}
+    assert names[named_id]=='민찬' and names[qid] is None, names
+    assert {q['id']:q['author_name'] for q in api('/api/instructor/lectures/'+d['id']+'/questions',token=ot)}[named_id]=='민찬'
+    assert '"author_name": "민찬"' in json.dumps(api('/api/instructor/courses',token=ot),ensure_ascii=False)
     bad_q=dict(question,id=uid(),x=2)
     api('/api/participant/lectures/'+d['id']+'/questions','POST',bad_q,at,400)
     # Invalid category fails after anchor insertion; no orphan remains.

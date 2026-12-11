@@ -22,7 +22,7 @@ public class SupabaseLectureRepository implements LectureRepository {
     private static final String SLIDE =
             "id,material_version_id,page_index,image_path,source_page_index";
     private static final String QUESTIONS =
-            "questions(id,lecture_id,slide_id,category,marker,raw_text,status,reaction_count,created_at,region_anchors(kind,coords),answers(body,created_at))";
+            "questions(id,lecture_id,slide_id,category,marker,raw_text,status,reaction_count,author_name,created_at,region_anchors(kind,coords),answers(body,created_at))";
 
     public JsonNode ownedGraph(Caller c, boolean includeQuestions) {
         String select =

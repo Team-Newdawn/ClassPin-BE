@@ -8,6 +8,8 @@ import com.ohpin.folder.entity.Folder;
 import com.ohpin.folder.repository.SupabaseFolderRepository;
 import com.ohpin.lecture.repository.SupabaseLectureRepository;
 import com.ohpin.material.repository.SupabaseMaterialRepository;
+import com.ohpin.question.dto.QuestionContent;
+import com.ohpin.question.entity.Point;
 import com.ohpin.question.repository.SupabaseQuestionRepository;
 import com.ohpin.shared.infrastructure.SupabaseGateway;
 import com.ohpin.shared.security.Caller;
@@ -95,6 +97,32 @@ class RepositoryBoundaryTest {
             participant,
             "ohpin_delete_participant_question",
             Map.of("target_question_id", question));
+  }
+
+  @Test
+  void questionSubmitSendsAuthorNameOnlyWhenPresent() {
+    var repository = new SupabaseQuestionRepository(db);
+    var content = new QuestionContent("concept", "pin", "Why?");
+    UUID lecture = UUID.randomUUID();
+    UUID slide = UUID.randomUUID();
+
+    repository.submit(participant, UUID.randomUUID(), lecture, slide, new Point(0.1, 0.2), content, "민찬");
+    repository.submit(participant, UUID.randomUUID(), lecture, slide, new Point(0.1, 0.2), content, null);
+
+    verify(db)
+        .rpc(
+            eq(participant),
+            eq("ohpin_submit_point_question"),
+            argThat(p -> p instanceof Map<?, ?> m && "민찬".equals(m.get("target_author_name"))));
+    verify(db)
+        .rpc(
+            eq(participant),
+            eq("ohpin_submit_point_question"),
+            argThat(
+                p ->
+                    p instanceof Map<?, ?> m
+                        && m.size() == 8
+                        && !m.containsKey("target_author_name")));
   }
 
   @Test

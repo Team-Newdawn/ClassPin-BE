@@ -13,6 +13,11 @@ public final class Rules {
     return result;
   }
 
+  /** Optional text: missing or blank means null; otherwise the same strip and length rules. */
+  public static String optionalText(String value, String field, int max) {
+    return value == null || value.isBlank() ? null : text(value, field, 1, max);
+  }
+
   public static void check(boolean condition, String message) {
     if (!condition) throw new IllegalArgumentException(message);
   }

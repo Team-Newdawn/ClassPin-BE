@@ -39,7 +39,8 @@ public class QuestionController {
         lectureId,
         b.slideId(),
         new Point(b.x(), b.y()),
-        new QuestionContent(b.category(), b.marker(), b.text()));
+        new QuestionContent(b.category(), b.marker(), b.text()),
+        b.authorName());
   }
 
   @PatchMapping("/api/participant/questions/{id}")

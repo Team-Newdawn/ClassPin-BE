@@ -9,11 +9,25 @@ import com.ohpin.material.dto.CreateMaterialRequest;
 import com.ohpin.material.entity.Material;
 import com.ohpin.material.entity.SourcePath;
 import com.ohpin.question.entity.Point;
+import com.ohpin.shared.domain.Rules;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class DomainRulesTest {
   private final UUID owner = UUID.randomUUID();
+
+  @Test
+  void optionalAuthorNameIsTrimmedAndBlankMeansAnonymous() {
+    assertThat(Rules.optionalText(null, "Author name", 20)).isNull();
+    assertThat(Rules.optionalText("   ", "Author name", 20)).isNull();
+    assertThat(Rules.optionalText("  민찬  ", "Author name", 20)).isEqualTo("민찬");
+    assertThat(Rules.optionalText("가".repeat(20), "Author name", 20)).hasSize(20);
+    assertThat(Rules.optionalText("😀".repeat(20), "Author name", 20)).hasSize(40);
+    assertThatThrownBy(() -> Rules.optionalText("가".repeat(21), "Author name", 20))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> Rules.optionalText("😀".repeat(21), "Author name", 20))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
 
   @Test
   void folderUsesUnicodeCodePointsAndTrims() {

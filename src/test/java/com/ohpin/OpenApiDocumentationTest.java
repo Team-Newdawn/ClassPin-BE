@@ -31,7 +31,8 @@ class OpenApiDocumentationTest {
         .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.current_page.type").value("integer"))
         .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.allow_question_reactions.type").value("boolean"))
         .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.allow_emoji_reactions.type").value("boolean"))
-        .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.join_code").doesNotExist());
+        .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.join_code").doesNotExist())
+        .andExpect(jsonPath("$.components.schemas.SubmitQuestionRequest.properties.authorName.type").value("string"));
   }
 
   @Test

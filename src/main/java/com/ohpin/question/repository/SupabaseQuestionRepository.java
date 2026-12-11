@@ -25,7 +25,7 @@ public class SupabaseQuestionRepository implements QuestionRepository {
         "questions",
         Map.of(
             "select",
-            "id,lecture_id,slide_id,category,marker,raw_text,status,reaction_count,created_at,region_anchors(kind,coords),answers(body,created_at)",
+            "id,lecture_id,slide_id,category,marker,raw_text,status,reaction_count,author_name,created_at,region_anchors(kind,coords),answers(body,created_at)",
             "lecture_id",
             "eq." + lectureId,
             "order",
@@ -33,27 +33,35 @@ public class SupabaseQuestionRepository implements QuestionRepository {
   }
 
   public void submit(
-      Caller c, UUID id, UUID lectureId, UUID slideId, Point point, QuestionContent content) {
-    db.rpc(
-        c,
-        "ohpin_submit_point_question",
-        Map.of(
-            "target_id",
-            id,
-            "target_lecture_id",
-            lectureId,
-            "target_slide_id",
-            slideId,
-            "target_x",
-            point.x(),
-            "target_y",
-            point.y(),
-            "target_category",
-            content.category(),
-            "target_marker",
-            content.marker(),
-            "target_text",
-            content.text()));
+      Caller c,
+      UUID id,
+      UUID lectureId,
+      UUID slideId,
+      Point point,
+      QuestionContent content,
+      String authorName) {
+    Map<String, Object> params =
+        new HashMap<>(
+            Map.of(
+                "target_id",
+                id,
+                "target_lecture_id",
+                lectureId,
+                "target_slide_id",
+                slideId,
+                "target_x",
+                point.x(),
+                "target_y",
+                point.y(),
+                "target_category",
+                content.category(),
+                "target_marker",
+                content.marker(),
+                "target_text",
+                content.text()));
+    // Omit the key for anonymous questions; the SQL argument defaults to null.
+    if (authorName != null) params.put("target_author_name", authorName);
+    db.rpc(c, "ohpin_submit_point_question", params);
   }
 
   public void edit(Caller c, UUID id, QuestionContent q) {

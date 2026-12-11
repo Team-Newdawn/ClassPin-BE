@@ -7,4 +7,5 @@ public record SubmitQuestionRequest(
     Double y,
     String category,
     String marker,
-    String text) {}
+    String text,
+    String authorName) {}
