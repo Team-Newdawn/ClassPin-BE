@@ -69,10 +69,12 @@ public class NativeDocumentConverter implements DocumentConverter {
               String.valueOf(page),
               "-singlefile",
               "-jpeg",
+              // 2560px q85: 6 production slides went 2,389KB → 978KB (-59%) vs 3840px q100 (2026-12-11).
+              // Storage and CDN egress are the Free plan's first limits; text stays sharp on a projector.
               "-jpegopt",
-              "quality=100",
+              "quality=85",
               "-scale-to",
-              "3840",
+              "2560",
               pdf.toString(),
               prefix.toString()),
           workspace,

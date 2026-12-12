@@ -26,6 +26,8 @@ public class MaterialController {
     @PostMapping("/api/instructor/materials")
     void create(@AuthenticationPrincipal Caller c, @RequestBody CreateMaterialRequest draft) {
         service.create(c, draft.toEntity());
+        // 저장할 때마다 예전에 취소된 업로드가 남긴 파일을 치운다.
+        cleanup.retry(c);
     }
 
     @GetMapping({"/api/instructor/versions/{id}/slides", "/api/participant/versions/{id}/slides"})

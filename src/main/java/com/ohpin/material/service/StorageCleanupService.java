@@ -16,10 +16,35 @@ public class StorageCleanupService {
   }
 
   public boolean retry(Caller c) {
+    boolean complete;
     try {
-      return processPending(c);
+      complete = processPending(c);
     } catch (ApiFailure e) {
-      return false;
+      complete = false;
+    }
+    sweepOrphans(c);
+    return complete;
+  }
+
+  /**
+   * Upload happens before the material is saved, so a cancelled or closed conversion leaves files no row points to.
+   * The DB function returns the caller's day-old ones. Best effort: a failure here must not report the delete as pending.
+   */
+  private void sweepOrphans(Caller c) {
+    try {
+      var byBucket = new HashMap<String, List<String>>();
+      for (var row : db.rpc(c, "ohpin_storage_orphans", Map.of()))
+        byBucket
+            .computeIfAbsent(row.path("bucket").asText(), b -> new ArrayList<>())
+            .add(row.path("object_path").asText());
+      for (var e : byBucket.entrySet()) {
+        var paths = e.getValue();
+        for (int i = 0; i < paths.size(); i += 100)
+          db.removeObjects(c, e.getKey(), paths.subList(i, Math.min(i + 100, paths.size())));
+      }
+    } catch (ApiFailure e) {
+      org.slf4j.LoggerFactory.getLogger(getClass())
+          .warn("Storage orphan sweep skipped; status={}", e.status());
     }
   }
 

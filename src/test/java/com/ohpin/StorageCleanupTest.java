@@ -18,6 +18,7 @@ class StorageCleanupTest {
   private final String path = owner.id() + "/upload/source.pdf";
 
   private void pending() {
+    when(db.rpc(eq(owner), eq("ohpin_storage_orphans"), any())).thenReturn(json.createArrayNode());
     when(db.get(eq(owner), eq("storage_cleanup_jobs"), anyMap()))
         .thenReturn(
             json.valueToTree(
@@ -50,6 +51,24 @@ class StorageCleanupTest {
         .removeObjects(any(), anyString(), anyList());
     assertThat(new StorageCleanupService(db).retry(owner)).isFalse();
     verify(db, never()).delete(any(), anyString(), anyMap());
+  }
+
+  @Test
+  void orphanSweepRemovesReturnedObjectsPerBucketAndNeverFailsTheDelete() {
+    when(db.get(eq(owner), eq("storage_cleanup_jobs"), anyMap())).thenReturn(json.createArrayNode());
+    var slides = new ArrayList<Map<String, String>>();
+    for (int i = 0; i < 150; i++)
+      slides.add(Map.of("bucket", "lecture-slides", "object_path", owner.id() + "/u/" + i + ".jpg"));
+    var rows = new ArrayList<Map<String, String>>(slides);
+    rows.add(Map.of("bucket", "course-materials", "object_path", path));
+    when(db.rpc(eq(owner), eq("ohpin_storage_orphans"), any())).thenReturn(json.valueToTree(rows));
+
+    assertThat(new StorageCleanupService(db).retry(owner)).isTrue();
+    verify(db, times(2)).removeObjects(eq(owner), eq("lecture-slides"), anyList());
+    verify(db).removeObjects(owner, "course-materials", List.of(path));
+
+    doThrow(new ApiFailure(404, "function missing")).when(db).rpc(any(), anyString(), any());
+    assertThat(new StorageCleanupService(db).retry(owner)).isTrue();
   }
 
   @Test
