@@ -32,7 +32,12 @@ class OpenApiDocumentationTest {
         .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.allow_question_reactions.type").value("boolean"))
         .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.allow_emoji_reactions.type").value("boolean"))
         .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.join_code").doesNotExist())
-        .andExpect(jsonPath("$.components.schemas.SubmitQuestionRequest.properties.authorName.type").value("string"));
+        .andExpect(jsonPath("$.components.schemas.SubmitQuestionRequest.properties.authorName.type").value("string"))
+        .andExpect(jsonPath("$.paths['/api/me/onboarding'].get").exists())
+        .andExpect(jsonPath("$.paths['/api/me/onboarding'].put").exists())
+        .andExpect(jsonPath("$.components.schemas.OnboardingStatus.properties.status.enum").value(org.hamcrest.Matchers.contains("not_required", "required", "finished")))
+        .andExpect(jsonPath("$.components.schemas.OnboardingRequest.properties.sessionRoles.items.enum").value(org.hamcrest.Matchers.hasItems("lecturer", "instructor")))
+        .andExpect(jsonPath("$.components.schemas.SessionSize.properties.kind.enum").value(org.hamcrest.Matchers.contains("count", "at_least_300", "undecided")));
   }
 
   @Test

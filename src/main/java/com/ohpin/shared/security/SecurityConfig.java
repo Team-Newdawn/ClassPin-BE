@@ -45,7 +45,7 @@ public class SecurityConfig {
                             new org.springframework.security.authorization.AuthorizationDecision(
                                 environment.acceptsProfiles(
                                     org.springframework.core.env.Profiles.of("local"))))
-                    .requestMatchers("/api/instructor/**", "/api/convert")
+                    .requestMatchers("/api/instructor/**", "/api/convert", "/api/me/onboarding")
                     .hasRole("INSTRUCTOR")
                     .requestMatchers("/api/participant/**")
                     .hasRole("PARTICIPANT")

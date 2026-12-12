@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local-only HTTP integration checks. Never point this runner at production."""
 import argparse, base64, json, re, uuid, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 parser=argparse.ArgumentParser()
@@ -54,6 +55,17 @@ try:
     audience=http(sb,'/auth/v1/signup','POST',{},None,(200,201));users.append(audience['user']['id']);at=audience['access_token']
     api('/api/instructor/folders',expected=401)
     api('/api/instructor/folders',token=at,expected=403)
+    # Onboarding: a fresh instructor is required; parallel submits (retries, two tabs) keep exactly one row.
+    api('/api/me/onboarding',expected=401)
+    api('/api/me/onboarding',token=at,expected=403)
+    assert api('/api/me/onboarding',token=xt)=={'status':'required'}
+    api('/api/me/onboarding','PUT',{'sessionSize':{'kind':'undecided','count':40},'finishReason':'completed'},xt,400)
+    answers=[{'sessionRoles':[role],'finishReason':'completed'} for role in ('professor','speaker','lecturer','instructor')]
+    with ThreadPoolExecutor(len(answers)) as pool: results=list(pool.map(lambda body: api('/api/me/onboarding','PUT',body,xt),answers))
+    assert results==[{'status':'finished'}]*len(answers),results
+    rows=http(sb,'/rest/v1/user_onboarding?select=session_roles',token=xt)
+    assert len(rows)==1 and rows[0]['session_roles'] in [body['sessionRoles'] for body in answers],rows
+    assert api('/api/me/onboarding',token=xt)=={'status':'finished'}
     api('/api/instructor/folders','POST',{'name':'  ','colorIndex':0,'purpose':'other','purposeLabel':'Integration'},ot,400)
     folder=api('/api/instructor/folders','POST',{'name':'  Integration Course  ','colorIndex':4,'purpose':'other','purposeLabel':'Integration'},ot)
     assert folder['name']=='Integration Course' and folder['purpose']=='other' and folder['purpose_label']=='Integration'
@@ -142,7 +154,7 @@ try:
         assert deleted['deleted'] is True and deleted['cleanupPending'] is False
         assert api('/api/participant/join/'+d['code'],token=at) is None
         api('/api/instructor/folders/'+folder['id'],'DELETE',None,ot)
-    print('PASS: authentication, ownership, folder/material CRUD, private notes, atomic rollback, questions, reactions, answers, slide append/delete, experience, cleanup')
+    print('PASS: authentication, onboarding, ownership, folder/material CRUD, private notes, atomic rollback, questions, reactions, answers, slide append/delete, experience, cleanup')
 finally:
     if not saved:
         for user_id in users:
