@@ -6,7 +6,7 @@ Authority: user request in this task: separate Spring Boot DDD backend, retain e
 
 ## Contract
 - Preserve existing Pin Class UI, owner/participant identities, RLS, Storage paths and historical migrations. No Firebase migration and no restoration of Pin Feedback.
-- Browser -> Spring Boot domain APIs -> Supabase Data API with the caller JWT and publishable key. Never use service-role credentials for application requests.
+- Browser -> Spring Boot domain APIs -> Supabase Data API with the caller JWT and publishable key. The only privileged requests are the [instructor withdrawal](account-withdrawal.md) RPC and Auth Admin deletion. Storage still uses caller RLS.
 - Keep Supabase OAuth, isolated anonymous audience auth, resumable uploads and Realtime in the browser. Read-model mapping stays in the FE service; all business DB reads/writes move to BE.
 - DDD packages: folder, lecture, question, experience, material. Each domain contains entity, dto, controller, repository and service packages as applicable, per the user clarification. No application/domain/infrastructure layer nesting within domains. Shared infrastructure owns authenticated HTTP, errors and security.
 - Keep existing RLS constraints; add SECURITY INVOKER RPCs only for atomic material graph and point-question creation. Derive author/owner and slide relationships on the server/database.

@@ -32,6 +32,9 @@ public class SupabaseGateway {
   @org.springframework.beans.factory.annotation.Value("${ohpin.supabase.public-url}")
   private String publicUrl;
 
+  @org.springframework.beans.factory.annotation.Value("${ohpin.supabase.withdrawal-secret:}")
+  private String withdrawalSecret;
+
   public SupabaseGateway(ObjectMapper mapper, SupabaseProperties properties, MeterRegistry meterRegistry) {
     this.mapper = mapper;
     this.properties = properties;
@@ -56,9 +59,34 @@ public class SupabaseGateway {
       Map<String, String> query,
       Object body,
       String prefer) {
+    return sendJson(request(token, path, query), method, path, body, prefer);
+  }
+
+  public JsonNode withdrawalStep(UUID id, UUID lease, String action) {
+    return withdrawalRequest("POST", "/rest/v1/rpc/ohpin_withdrawal",
+        Map.of("target", id, "lease", lease, "action", action));
+  }
+
+  public void deleteAuthUser(UUID id) {
+    withdrawalRequest("DELETE", "/auth/v1/admin/users/" + id, null);
+  }
+
+  // The secret is never attached to ordinary PostgREST or Storage requests.
+  private JsonNode withdrawalRequest(String method, String path, Object body) {
+    if (!withdrawalSecret.startsWith("sb_secret_")) {
+      throw new ApiFailure(503, "Withdrawal is unavailable");
+    }
+    var request = HttpRequest.newBuilder(java.net.URI.create(properties.url() + path))
+        .timeout(Duration.ofSeconds(30))
+        .header("apikey", withdrawalSecret);
+    return sendJson(request, method, path, body, null);
+  }
+
+  private JsonNode sendJson(HttpRequest.Builder request, String method, String path,
+                            Object body, String prefer) {
     long started = System.nanoTime();
     try {
-      var req = request(token, path, query).header("Content-Type", "application/json");
+      var req = request.header("Content-Type", "application/json");
       if (prefer != null) req.header("Prefer", prefer);
       var payload =
           body == null
@@ -67,7 +95,7 @@ public class SupabaseGateway {
       var res =
           client.send(req.method(method, payload).build(), HttpResponse.BodyHandlers.ofString());
       logUpstream(method, path, res.statusCode(), started);
-      if (res.statusCode() >= 400) throw failure(res.statusCode());
+      if (res.statusCode() < 200 || res.statusCode() >= 300) throw failure(res.statusCode());
       return res.body().isBlank() ? mapper.nullNode() : mapper.readTree(res.body());
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -121,6 +149,7 @@ public class SupabaseGateway {
   }
 
   private String metricEndpoint(String path) {
+    if (path.startsWith("/auth/v1/admin/users/")) return "auth.delete";
     if (path.equals("/auth/v1/user")) return "auth.user";
     if (path.startsWith("/rest/v1/rpc/")) return "rpc." + path.substring("/rest/v1/rpc/".length());
     if (path.startsWith("/rest/v1/")) return "rest." + path.substring("/rest/v1/".length());

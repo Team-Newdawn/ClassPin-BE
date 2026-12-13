@@ -30,7 +30,7 @@ python3 scripts/integration-test.py --status-file .env.integration.local --keep-
 npm run test:browser
 ```
 
-The browser fixture is written to `/tmp/ohpin-browser-fixture.json` with mode 0600 and intentionally retains local test identities/materials for browser testing. Normal integration runs delete the identities they created. Real Supabase service credentials are never required by the application; local test provisioning alone uses the CLI service-role key.
+The browser fixture is written to `/tmp/ohpin-browser-fixture.json` with mode 0600 and intentionally retains local test identities/materials for browser testing. Normal integration runs delete the identities they created. Use only local keys for fixtures. See [withdrawal verification](account-withdrawal.md) for the dedicated server secret and deletion tests.
 
 ## Limits
 

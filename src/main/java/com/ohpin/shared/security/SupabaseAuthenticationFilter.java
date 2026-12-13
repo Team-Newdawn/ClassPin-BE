@@ -2,6 +2,7 @@ package com.ohpin.shared.security;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.ohpin.shared.api.ApiFailure;
 import com.ohpin.shared.infrastructure.SupabaseGateway;
 import jakarta.servlet.*;
@@ -48,30 +49,48 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
       String token = authorization.substring(7);
       String tokenHash = tokenHash(token);
       long now = System.currentTimeMillis();
-      CachedIdentity identity = cached(tokenHash, now);
+      boolean withdrawal = "DELETE".equals(req.getMethod()) && "/api/me".equals(req.getRequestURI());
+      CachedIdentity identity = withdrawal ? null : cached(tokenHash, now);
       if (identity == null) {
-        var user = gateway.json(token, "GET", "/auth/v1/user", Map.of(), null, null);
+        JsonNode user;
+        try {
+          user = gateway.json(token, "GET", "/auth/v1/user", Map.of(), null, null);
+        } catch (ApiFailure e) {
+          // Auth returns 403 for a token whose user has been deleted.
+          if (e.status() != 403) throw e;
+          reject(res, 401);
+          return;
+        }
         UUID id = UUID.fromString(user.path("id").asText());
         boolean anonymous = user.path("is_anonymous").asBoolean(true);
-        JsonNode profile = null;
-        if (!anonymous) {
-          var preliminary = new Caller(id, token, false, null);
-          profile =
-              SupabaseGateway.first(
-                  gateway.get(
-                      preliminary,
-                      "profiles",
-                      Map.of("select", "id,role,email,display_name,avatar_url", "id", "eq." + id)));
-        }
-        long expiresAt = cacheExpiry(token, now);
-        identity = new CachedIdentity(id, anonymous, profile, expiresAt);
+        identity = new CachedIdentity(id, anonymous, cacheExpiry(token, now));
         cache(tokenHash, identity, now);
       }
-      boolean instructor =
-          !identity.anonymous()
-              && identity.profile() != null
-              && identity.profile().path("role").asText().equals("admin");
-      var caller = new Caller(identity.id(), token, instructor, identity.profile());
+      // An instructor can start withdrawal in a different session or instance.
+      // Cache only the verified identity, never the instructor profile or role.
+      ObjectNode profile = null;
+      if (!identity.anonymous()) {
+        var preliminary = new Caller(identity.id(), token, false, null);
+        JsonNode row = SupabaseGateway.first(
+            gateway.get(preliminary, "profiles",
+                Map.of("select", "id,role,email,display_name,avatar_url,withdrawal_started_at",
+                       "id", "eq." + identity.id())));
+        if (!(row instanceof ObjectNode)) {
+          reject(res, 401);
+          return;
+        }
+        profile = row.deepCopy();
+        boolean pending = profile.hasNonNull("withdrawal_started_at");
+        profile.remove("withdrawal_started_at");
+        if (pending && !withdrawal) {
+          res.setStatus(409);
+          res.setContentType("application/json");
+          res.getWriter().write("{\"error\":\"Withdrawal pending\"}");
+          return;
+        }
+      }
+      boolean instructor = profile != null && profile.path("role").asText().equals("admin");
+      var caller = new Caller(identity.id(), token, instructor, profile);
       var auth =
           new UsernamePasswordAuthenticationToken(
               caller,
@@ -138,5 +157,5 @@ public class SupabaseAuthenticationFilter extends OncePerRequestFilter {
     }
   }
 
-  private record CachedIdentity(UUID id, boolean anonymous, JsonNode profile, long expiresAtMillis) {}
+  private record CachedIdentity(UUID id, boolean anonymous, long expiresAtMillis) {}
 }

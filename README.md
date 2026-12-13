@@ -24,7 +24,7 @@ JPA의 `ddl-auto`나 관리자 DB 연결로 기존 스키마·RLS를 변경하�
 
 - FE: 화면·UI 상태·응답 매핑, Supabase Google 로그인/익명 세션, 재개 가능한 Storage 업로드, Realtime 구독.
 - BE: DB 조회·업무 저장·권한 확인, PDF/PPT/PPTX 변환, 삭제 파일 정리.
-- BE의 업무 요청은 **publishable key + 호출자의 access token**을 사용합니다. 서비스 키는 필요 없습니다.
+- BE의 업무 요청은 **publishable key + 호출자의 access token**을 사용합니다. 강사 회원탈퇴의 상태 처리와 Auth 삭제만 별도 서버 키를 사용합니다.
 - 참여자 응답에 발표 메모·질문 작성자 UUID를 포함하지 않습니다.
 - 원본 업로드 한도는 1 GiB이며 원본 바이트를 BE에 재전송하지 않습니다. `/api/convert`에는 `sourcePath`, `fileName`만 보냅니다.
 
@@ -98,8 +98,11 @@ Repository Actions secrets에는 다음 값을 설정합니다.
 
 `ENV_FILE`에는 `GRAFANA_ADMIN_USER`와 `GRAFANA_ADMIN_PASSWORD`도 포함해야 합니다. 비밀번호는 이 secret에만 저장하고 저장소에는 기록하지 마세요.
 
-`ENV_FILE`에는 Markdown 링크가 아닌 원문 URL을 사용합니다. 백엔드는 사용자 access token과 publishable key로
-Supabase RLS를 통과하므로 `SUPABASE_SECRET_KEY`와 `SUPABASE_JWKS_URL`은 배포 대상에 포함하지 않습니다.
+`ENV_FILE`에는 Markdown 링크가 아닌 원문 URL을 사용합니다.
+회원탈퇴를 사용하려면 먼저 DB에 `20261213124309_instructor_withdrawal.sql`을 적용하고
+GitHub Actions에 `ENV_FILE`과 별도로 `SUPABASE_WITHDRAWAL_SECRET`을 등록하세요. 키가 비어 있으면 배포를 중단합니다.
+[연동 및 배포 순서](docs/account-withdrawal.md)를 참고하세요.
+
 EC2 사용자는 Docker 및 `docker compose`를 비밀번호 없이 실행할 수 있어야 합니다.
 
 ## DB migration과 롤백
@@ -127,7 +130,7 @@ EC2 사용자는 Docker 및 `docker compose`를 비밀번호 없이 실행할 �
 
 | 영역 | 메서드 · 경로 |
 |---|---|
-| 프로필 | GET `/api/me` |
+| 프로필 | GET `/api/me`, [DELETE `/api/me` (강사 본인 영구 탈퇴)](docs/account-withdrawal.md) |
 | 폴더 | GET/POST `/api/instructor/folders`, PATCH/DELETE `/api/instructor/folders/{id}` |
 | 강의 | GET `/api/instructor/courses` (`?include=false` omits questions; default includes them), PATCH `/api/instructor/lectures/{id}` |
 | 이동·삭제 | PATCH `/api/instructor/courses/{id}/folder`, DELETE `/api/instructor/courses/{id}` |
@@ -163,5 +166,4 @@ npm run supabase:status -- --output env > .env.integration.local
 python3 scripts/integration-test.py --status-file .env.integration.local
 ```
 
-통합 테스트는 localhost만 허용하며, 로컬 테스트 계정 생성·삭제에만 status의 서비스 키를 사용합니다.
-실제 앱은 서비스 키를 사용하지 않습니다. 브라우저 테스트는 별도 문서 `docs/verification.md`를 참고하세요.
+통합 테스트는 localhost만 허용합니다. 회원탈퇴 통합 테스트에는 로컬 전용 secret key가 필요합니다. 브라우저 테스트는 별도 문서 `docs/verification.md`를 참고하세요.

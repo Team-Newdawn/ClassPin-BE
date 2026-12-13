@@ -49,6 +49,8 @@ public class SecurityConfig {
                     .hasRole("INSTRUCTOR")
                     .requestMatchers("/api/participant/**")
                     .hasRole("PARTICIPANT")
+                    .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/me")
+                    .hasRole("INSTRUCTOR")
                     .requestMatchers("/api/me")
                     .authenticated()
                     .anyRequest()

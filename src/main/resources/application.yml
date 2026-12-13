@@ -45,6 +45,7 @@ ohpin:
   supabase:
     url: ${SUPABASE_URL}
     public-url: ${SUPABASE_PUBLIC_URL:${SUPABASE_URL}}
+    withdrawal-secret: ${SUPABASE_WITHDRAWAL_SECRET:}
     publishable-key: ${SUPABASE_PUBLISHABLE_KEY}
   allowed-origins: ${ALLOWED_ORIGINS}
   conversion:

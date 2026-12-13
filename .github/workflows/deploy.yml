@@ -46,6 +46,7 @@ jobs:
       - name: Prepare production environment file
         env:
           PRODUCTION_ENV_FILE: ${{ secrets.ENV_FILE }}
+          WITHDRAWAL_SECRET: ${{ secrets.SUPABASE_WITHDRAWAL_SECRET }}
         run: |
           set -Eeuo pipefail
           umask 077
@@ -72,6 +73,12 @@ jobs:
             }
           ' .env.prod.raw > .env.prod
           rm -f .env.prod.raw
+
+          if [[ ! "$WITHDRAWAL_SECRET" =~ ^sb_secret_[A-Za-z0-9_-]+$ ]]; then
+            echo 'Missing or invalid SUPABASE_WITHDRAWAL_SECRET' >&2
+            exit 1
+          fi
+          printf 'SUPABASE_WITHDRAWAL_SECRET=%s\n' "$WITHDRAWAL_SECRET" >> .env.prod
 
           required_keys='SPRING_PROFILES_ACTIVE SUPABASE_URL SUPABASE_PUBLISHABLE_KEY ALLOWED_ORIGINS PORT API_BIND_ADDRESS API_PORT CONVERSION_MAX_CONCURRENT GRAFANA_ADMIN_USER GRAFANA_ADMIN_PASSWORD'
           for key in $required_keys; do

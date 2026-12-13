@@ -33,6 +33,7 @@ class OpenApiDocumentationTest {
         .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.allow_emoji_reactions.type").value("boolean"))
         .andExpect(jsonPath("$.components.schemas.UpdateLectureRequest.properties.join_code").doesNotExist())
         .andExpect(jsonPath("$.components.schemas.SubmitQuestionRequest.properties.authorName.type").value("string"))
+        .andExpect(jsonPath("$.paths['/api/me'].delete.responses['204']").exists())
         .andExpect(jsonPath("$.paths['/api/me/onboarding'].get").exists())
         .andExpect(jsonPath("$.paths['/api/me/onboarding'].put").exists())
         .andExpect(jsonPath("$.components.schemas.OnboardingStatus.properties.status.enum").value(org.hamcrest.Matchers.contains("not_required", "required", "finished")))

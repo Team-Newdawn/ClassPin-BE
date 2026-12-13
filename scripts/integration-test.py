@@ -128,6 +128,8 @@ try:
     http(sb,'/rest/v1/rpc/ohpin_submit_point_question','POST',params,at,(400,403))
     assert http(sb,'/rest/v1/region_anchors?select=id&slide_id=eq.'+d['slides'][0]['id'],token=ot)==before
     api('/api/participant/questions/'+qid,'PATCH',{'category':'concept','marker':'idea','text':'Updated question'},at)
+    # FE and BE migrations have different defaults. Enable reactions for this test.
+    api('/api/instructor/lectures/'+d['id'],'PATCH',{'allow_question_reactions':True},ot)
     api('/api/participant/questions/'+qid+'/reaction','PUT',{'reacted':True},at,403)
     peer=http(sb,'/auth/v1/signup','POST',{},None,(200,201));users.append(peer['user']['id'])
     api('/api/participant/questions/'+qid+'/reaction','PUT',{'reacted':True},peer['access_token'])
