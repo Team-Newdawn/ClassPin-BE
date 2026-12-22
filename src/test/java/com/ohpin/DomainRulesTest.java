@@ -51,7 +51,19 @@ class DomainRulesTest {
   }
 
   @Test
+  void folderCreationDefaultsOnlyNullPurposeAndDiscardsNonOtherLabels() {
+    assertThat(new CreateFolderRequest("강의", 2, null, "ignored").toEntity())
+        .isEqualTo(new Folder("강의", 2, "none", null));
+    assertThat(new CreateFolderRequest("강의", 2, "none", "ignored").toEntity().purposeLabel())
+        .isNull();
+    assertThatThrownBy(() -> new CreateFolderRequest("강의", 2, "", null).toEntity())
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void folderPatchUpdatesOnlySentFieldsAndClearsLabelsForBuiltInPurposes() {
+    assertThat(new UpdateFolderRequest(null, "none", null).toFields())
+        .containsExactly(entry("purpose", "none"), entry("purpose_label", null));
     assertThat(new UpdateFolderRequest("  새 이름  ", null, null).toFields())
         .containsExactly(entry("name", "새 이름"));
     assertThat(new UpdateFolderRequest(null, "education", "ignored").toFields())

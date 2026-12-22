@@ -44,6 +44,51 @@ def pdf_fixture(pages=3):
     for offset in offsets[1:]:data+=f'{offset:010d} 00000 n \n'.encode()
     return data+f'trailer\n<< /Size {len(objects)+1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode()
 
+def check_folder_purposes(owner, stranger):
+    path = '/api/instructor/folders'
+
+    def check(row, purpose, label=None):
+        assert row['purpose'] == purpose and row['purpose_label'] == label, row
+        assert 'purposeLabel' not in row
+
+    def read(folder_id):
+        return next(row for row in api(path, token=owner) if row['id'] == folder_id)
+
+    for i, fields in enumerate([{}, {'purpose': None}, {'purpose': 'none', 'purposeLabel': None}]):
+        row = api(path, 'POST', {'name': f'새 폴더 {i}', 'colorIndex': 2, **fields}, owner)
+        check(row, 'none')
+        check(read(row['id']), 'none')
+        api(path + '/' + row['id'], 'DELETE', None, owner)
+
+    label = '강' * 40
+    body = dict(name='Custom', colorIndex=2, purpose='other', purposeLabel=' ' + label + ' ')
+    folder = api(path, 'POST', body, owner)
+    check(folder, 'other', label)
+    url = path + '/' + folder['id']
+    for fields in [{'purpose': ''}, {'purpose': 'unknown'}, {'purpose': 'other', 'purposeLabel': label + '강'}]:
+        api(path, 'POST', {**body, 'name': 'Invalid', **fields}, owner, 400)
+        api(url, 'PATCH', fields, owner, 400)
+    api(url, 'PATCH', {}, owner, 400)
+    api(url, 'PATCH', {'purpose': None}, owner, 400)
+    api(url, 'PATCH', {'purpose': 'none'}, stranger, 404)
+    check(read(folder['id']), 'other', label)
+
+    def patch(fields, purpose, expected_label=None):
+        assert api(url, 'PATCH', fields, owner) is None
+        row = read(folder['id'])
+        check(row, purpose, expected_label)
+        if 'name' in fields:
+            assert row['name'] == fields['name']
+
+    patch({'name': 'Renamed'}, 'other', label)
+    patch({'name': 'Kept', 'purpose': None}, 'other', label)
+    patch({'purpose': 'none'}, 'none')
+    patch({'purpose': 'qa'}, 'qa')
+    patch({'purpose': 'other', 'purposeLabel': ' 강 '}, 'other', '강')
+    patch({'name': '새 폴더', 'purpose': 'none', 'purposeLabel': None}, 'none')
+    api(url, 'DELETE', None, owner)
+    print('PASS: folder purposes, labels, defaults, updates and ownership')
+
 users=[];saved=False
 try:
     sessions=[]
@@ -55,6 +100,7 @@ try:
     audience=http(sb,'/auth/v1/signup','POST',{},None,(200,201));users.append(audience['user']['id']);at=audience['access_token']
     api('/api/instructor/folders',expected=401)
     api('/api/instructor/folders',token=at,expected=403)
+    check_folder_purposes(ot, xt)
     # Onboarding: a fresh instructor is required; parallel submits (retries, two tabs) keep exactly one row.
     api('/api/me/onboarding',expected=401)
     api('/api/me/onboarding',token=at,expected=403)

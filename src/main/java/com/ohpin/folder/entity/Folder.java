@@ -5,7 +5,7 @@ import java.util.Set;
 
 public record Folder(String name, Integer colorIndex, String purpose, String purposeLabel) {
     private static final Set<String> PURPOSES =
-            Set.of("qa", "feedback", "education", "brainstorming", "other");
+            Set.of("none", "qa", "feedback", "education", "brainstorming", "other");
 
     public Folder {
         name = Rules.text(name, "Folder name", 1, 80);
@@ -15,7 +15,7 @@ public record Folder(String name, Integer colorIndex, String purpose, String pur
     }
 
     public static String validatePurpose(String purpose) {
-        Rules.check(PURPOSES.contains(purpose), "Invalid folder purpose");
+        Rules.check(purpose != null && PURPOSES.contains(purpose), "Invalid folder purpose");
         return purpose;
     }
 

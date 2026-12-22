@@ -22,6 +22,20 @@ class OpenApiDocumentationTest {
   @Autowired MockMvc mvc;
 
   @Test
+  void documentsFolderPurposeDefaultOnlyForCreation() throws Exception {
+    String create = "$.components.schemas.CreateFolderRequest.properties.purpose";
+    String update = "$.components.schemas.UpdateFolderRequest.properties.purpose";
+    var purposes = org.hamcrest.Matchers.containsInAnyOrder(
+        "none", "qa", "feedback", "education", "brainstorming", "other");
+    mvc.perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath(create + ".default").value("none"))
+        .andExpect(jsonPath(create + ".enum").value(purposes))
+        .andExpect(jsonPath(update + ".default").doesNotExist())
+        .andExpect(jsonPath(update + ".enum").value(purposes));
+  }
+
+  @Test
   void exposesOpenApiDocumentWithoutAuthentication() throws Exception {
     mvc.perform(get("/v3/api-docs"))
         .andExpect(status().isOk())
