@@ -9,7 +9,7 @@ public record Folder(String name, Integer colorIndex, String purpose, String pur
 
     public Folder {
         name = Rules.text(name, "Folder name", 1, 80);
-        Rules.check(colorIndex != null && colorIndex >= 0 && colorIndex < 6, "Invalid folder color");
+        Rules.check(colorIndex != null && colorIndex >= 0 && colorIndex < 10, "Invalid folder color");
         purpose = validatePurpose(purpose);
         purposeLabel = "other".equals(purpose) ? normalizePurposeLabel(purposeLabel) : null;
     }

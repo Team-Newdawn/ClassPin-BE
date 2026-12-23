@@ -113,6 +113,10 @@ try:
     assert len(rows)==1 and rows[0]['session_roles'] in [body['sessionRoles'] for body in answers],rows
     assert api('/api/me/onboarding',token=xt)=={'status':'finished'}
     api('/api/instructor/folders','POST',{'name':'  ','colorIndex':0,'purpose':'other','purposeLabel':'Integration'},ot,400)
+    api('/api/instructor/folders','POST',{'name':'Eleventh color','colorIndex':10},ot,400)
+    green=api('/api/instructor/folders','POST',{'name':'Green','colorIndex':9},ot)
+    assert green['color_index']==9
+    api('/api/instructor/folders/'+green['id'],'DELETE',None,ot)
     folder=api('/api/instructor/folders','POST',{'name':'  Integration Course  ','colorIndex':4,'purpose':'other','purposeLabel':'Integration'},ot)
     assert folder['name']=='Integration Course' and folder['purpose']=='other' and folder['purpose_label']=='Integration'
     api('/api/instructor/folders/'+folder['id'],'PATCH',{'name':'Renamed'},xt,404)

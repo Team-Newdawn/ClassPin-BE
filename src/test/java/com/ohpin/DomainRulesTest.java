@@ -42,8 +42,12 @@ class DomainRulesTest {
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new Folder(" ", 0, "qa", null))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new Folder("강의", 6, "qa", null))
-        .isInstanceOf(IllegalArgumentException.class);
+    assertThat(new Folder("강의", 9, "qa", null).colorIndex()).isEqualTo(9);
+    for (Integer invalid : new Integer[] {10, -1, null}) {
+      assertThatThrownBy(() -> new Folder("강의", invalid, "qa", null))
+          .isInstanceOf(IllegalArgumentException.class)
+          .hasMessage("Invalid folder color");
+    }
     assertThatThrownBy(() -> new Folder("강의", 0, "class", null))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new Folder("강의", 0, "other", "가".repeat(41)))
